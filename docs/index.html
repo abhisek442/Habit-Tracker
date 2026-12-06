@@ -230,6 +230,17 @@ nav{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .avtabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}.avtabs button{flex:none;border:0;background:var(--fill);color:var(--ink);padding:8px 14px;border-radius:14px;font:600 14px -apple-system,system-ui,sans-serif;cursor:pointer}.avtabs .on{background:var(--acc);color:#fff}
 .avopts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-height:200px;overflow:auto;padding:6px 2px}.avopts button{border:0;background:none;padding:0;cursor:pointer;border-radius:50%;line-height:0}
 .avc{width:42px;height:42px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.08)}.avc.on,.avs.on{outline:3px solid var(--acc);outline-offset:2px}
+
+.hero{display:flex;gap:18px;align-items:center;margin:4px 0 12px}.hav{width:150px;flex:none;filter:drop-shadow(0 14px 26px rgba(20,30,70,.22))}
+.hinfo{flex:1;min-width:0}.lvb{font:800 21px var(--hf);letter-spacing:-.02em}.mood{font-weight:700;color:var(--acc);margin-top:2px}.mtip{font-size:13px;color:var(--mute);margin-top:2px}
+.nextg{font-size:13px;font-weight:600;margin-top:10px}.gearl{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.gearl span{font-size:11px;padding:4px 8px;border-radius:10px;background:var(--fill);color:var(--mute)}.gearl .on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);font-weight:600}
+.pst{display:flex;justify-content:space-around;text-align:center;background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:14px 8px;box-shadow:var(--sh)}
+.thd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.tav{flex:none;margin-top:16px;cursor:pointer;filter:drop-shadow(0 6px 12px rgba(20,30,70,.18))}
+@media(min-width:900px){.hav{width:200px}.lvb{font-size:26px}}
+
+nav button{position:relative}.ndot{position:absolute;top:5px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:#ff3b30;border:2px solid #fff;box-sizing:content-box}
+.upd{border:1.5px solid var(--acc)!important;color:var(--ink)!important}
 </style>
 </head>
 <body>
@@ -246,13 +257,14 @@ let S=load(),tab=S.set.start,edit=null,off=0;
 function load(){try{const d=JSON.parse(localStorage.getItem(K));if(d&&d.habits)return fix(d)}catch(e){}
 return fix({habits:[],log:{},set:{}})}
 function fix(d){d.set=Object.assign({theme:'light',accent:COL[0],ws:1,font:'sf',dense:0,start:'today',skin:'glass',tip:1,unit:'kg',rest:90,uname:'',av:null,quote:''},d.set);d.cnt=d.cnt||{};d.notes=d.notes||{};d.fired=d.fired||{};d.skip=d.skip||{};d.slip=d.slip||{};if(d.set.onb===undefined)d.set.onb=!!(d.habits.length||(d.wo||[]).length);d.wo=d.wo||[];d.exs=d.exs||[];d.tpl=d.tpl||[];d.act=d.act||null;if(!d.badges&&!d.habits.length)d.badges={};return d}
-function save(){S.mod=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}clearTimeout(B);B=setTimeout(checkBadges,400);clearTimeout(T);T=setTimeout(()=>{if(A){if(SYNCED){push();pushShared()}else sync()}native()},2000)}
+function save(){S.mod=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}clearTimeout(B);B=setTimeout(checkBadges,400);clearTimeout(T);T=setTimeout(()=>{if(A){if(SYNCED){push();pushShared();pushAv()}else sync()}native()},2000)}
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const day=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d};
 const done=(h,k)=>h.type==='avoid'?(k<=key(new Date())&&k>=h.created&&!(S.slip[k]||[]).includes(h.id)):(h.goal||1)>1?((S.cnt[k]||{})[h.id]||0)>=h.goal:(S.log[k]||[]).includes(h.id);
 const skipped=(h,k)=>(S.skip[k]||[]).includes(h.id);
 const sched=(h,d)=>h.days.includes(d.getDay())&&key(d)>=h.created&&!skipped(h,key(d));
 const rts=h=>h.rts||(h.rt?[h.rt]:[]);
+const APP_BUILD=0;const APP_REPO='';
 const SU='https://gyqmrmmzeqcptxfixsbh.supabase.co',SK='sb_publishable_v9wj58uCPkymx88YqNGkAA_-twJzw7U';
 let A=null,msg='',T;try{A=JSON.parse(localStorage.getItem('habits.auth'))}catch(e){}
 const setA=a=>{A=a;try{a?localStorage.setItem('habits.auth',JSON.stringify(a)):localStorage.removeItem('habits.auth')}catch(e){}};
@@ -490,47 +502,102 @@ async function pushShared(){if(!A)return;const hs=S.habits.filter(h=>h.share);if
  if(hs.length)await fReq('/rest/v1/shared',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(hs.map(h=>{const r=streak(h);return{user_id:A.uid,habit_id:h.id,name:h.name,emoji:h.emoji,color:h.color,type:h.type||'build',streak:r[0],best:r[1],done_today:done(h,t)}}))});
  S.hadShare=hs.length>0}
 let SV=false;
-const SKIN=['#ffdfc4','#f5c9a0','#e0a878','#c68642','#8d5524','#5c3a21'],HAIRC=['#1e1410','#4a2c17','#8b5a2b','#d9a441','#c0451d','#9aa0a6','#3b6fd8','#e0558a'],OUTC=['#0a84ff','#30d158','#ff9f0a','#ff375f','#bf5af2','#40c8e0','#1c1c1e','#f2f2f7'],BGC=['#cfe8ff','#d9f6e4','#ffe6c7','#ffd3df','#ead9ff','#d2f3f8','#ffe9a8','#e5e5ea'];
-const AV0={s:1,h:2,hc:1,e:0,m:0,g:0,b:0,t:0,bg:0};
-function shade(h,f){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,k=x=>Math.max(0,Math.min(255,Math.round(x*(1+f))));return'#'+[k(r),k(g),k(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function hairL(h,c){const cap=`<path d="M28.5 44c-1-17 8-27 21.5-27s22.5 10 21.5 27c-3-9-9-14-14-15-5 2-15 2-20 0-5 1-11 6-14 15z" fill="${c}"/>`;
- return[['',''],['',`<path d="M29.5 42c0-14 8-22 20.5-22s20.5 8 20.5 22c-4-7-11-10-20.5-10s-16.5 3-20.5 10z" fill="${c}"/>`],['',cap],['',`<path d="M28 46c-2-19 8-29 22-29s23 9 21 29c-1-6-3-10-6-12-8 2-20 0-28-8-4 5-8 10-9 20z" fill="${c}"/>`],[`<path d="M26 40c0-18 10-26 24-26s24 8 24 26v32H26z" fill="${c}"/>`,cap],[`<g fill="${c}"><circle cx="30" cy="34" r="9"/><circle cx="40" cy="24" r="10"/><circle cx="52" cy="21" r="10"/><circle cx="63" cy="25" r="10"/><circle cx="71" cy="36" r="9"/></g>`,cap],[`<circle cx="50" cy="12" r="8" fill="${c}"/>`,cap],[`<path d="M70 28c10 2 14 14 8 28-2-8-4-12-8-14z" fill="${c}"/>`,cap],['',`<path d="M28 44l2-16 7 8 4-18 8 14 6-16 5 16 8-8 3 20c-3-8-9-13-14-14-5 2-15 2-20 0-5 1-11 6-14 14z" fill="${c}"/>`],[`<circle cx="50" cy="38" r="30" fill="${c}"/>`,cap]][h]||['','']}
-const EYES=['<circle cx="41" cy="46" r="2.4" fill="#1c1c1e"/><circle cx="59" cy="46" r="2.4" fill="#1c1c1e"/>','<path d="M37.5 47q3.5-5 7 0M55.5 47q3.5-5 7 0" stroke="#1c1c1e" stroke-width="2.2" fill="none" stroke-linecap="round"/>','<circle cx="41" cy="46" r="4" fill="#fff"/><circle cx="59" cy="46" r="4" fill="#fff"/><circle cx="41.5" cy="46.5" r="2.2" fill="#1c1c1e"/><circle cx="59.5" cy="46.5" r="2.2" fill="#1c1c1e"/>','<path d="M37 46h8M55 46h8" stroke="#1c1c1e" stroke-width="2.2" stroke-linecap="round"/>'];
-const MOUTH=['<path d="M43 57q7 7 14 0" stroke="#1c1c1e" stroke-width="2.2" fill="none" stroke-linecap="round"/>','<path d="M42 56h16q-1 9-8 9t-8-9z" fill="#7a2330"/><path d="M43.5 56h13v3h-13z" fill="#fff"/>','<path d="M44 58h12" stroke="#1c1c1e" stroke-width="2.2" stroke-linecap="round"/>','<ellipse cx="50" cy="59" rx="4.5" ry="5" fill="#7a2330"/>'];
-const GLASS=['','<g fill="none" stroke="#1c1c1e" stroke-width="1.8"><circle cx="41" cy="46" r="6.5"/><circle cx="59" cy="46" r="6.5"/><path d="M47.5 46h5"/></g>','<g fill="none" stroke="#1c1c1e" stroke-width="1.8"><rect x="34" y="40" width="14" height="11" rx="2.5"/><rect x="52" y="40" width="14" height="11" rx="2.5"/><path d="M48 45h4"/></g>','<g fill="#1c1c1e"><rect x="33.5" y="40" width="15" height="10" rx="3"/><rect x="51.5" y="40" width="15" height="10" rx="3"/><rect x="48" y="43" width="4" height="2"/></g>'];
-const beardL=(b,c)=>['',`<path d="M41 54q9-4 18 0q-4 3-9 3t-9-3z" fill="${c}"/>`,`<path d="M29.5 50c1 17 9 24 20.5 24s19.5-7 20.5-24c-3 8-8 11-12 11-3-2-6-3-9-3s-6 1-9 3c-4 0-9-3-11-11z" fill="${c}"/>`,`<path d="M44 64q6 8 12 0q-6 3-12 0z" fill="${c}"/>`][b]||'';
-function avSvg(c,n){c={...AV0,...c};const sk=SKIN[c.s]||SKIN[1],hc=HAIRC[c.hc]||HAIRC[1],[hb,hf]=hairL(c.h,hc);
- return`<svg viewBox="0 0 100 100" width="${n}" height="${n}" style="display:block;border-radius:50%;background:${BGC[c.bg]||BGC[0]}">${hb}<path d="M10 100c2-18 18-26 40-26s38 8 40 26z" fill="${OUTC[c.t]||OUTC[0]}"/><rect x="43" y="64" width="14" height="14" rx="5" fill="${shade(sk,-.1)}"/><circle cx="29" cy="48" r="4" fill="${sk}"/><circle cx="71" cy="48" r="4" fill="${sk}"/><ellipse cx="50" cy="46" rx="21" ry="24" fill="${sk}"/><circle cx="35" cy="54" r="3.2" fill="#ff7a8a" opacity=".22"/><circle cx="65" cy="54" r="3.2" fill="#ff7a8a" opacity=".22"/>${beardL(c.b,hc)}${MOUTH[c.m]||MOUTH[0]}${EYES[c.e]||EYES[0]}${GLASS[c.g]||''}${hf}</svg>`}
+let AVID=0;
+const SKIN=['#ffe0c8','#f6c9a2','#e3a977','#c68642','#8d5524','#5c3a21'],HAIRC=['#1e1410','#4a2c17','#8b5a2b','#e0b46a','#c0451d','#9aa0a6','#3b6fd8','#e0558a'],OUTC=['#0a84ff','#30d158','#ff9f0a','#ff375f','#bf5af2','#40c8e0','#3a3f4b','#e9e9ef'],BGC=['#cfe8ff','#d9f6e4','#ffe6c7','#ffd3df','#ead9ff','#d2f3f8','#ffe9a8','#e5e5ea'],EYEC=['#6b4423','#2b2b2b','#3b82c4','#3f9b5c','#9a7b2f','#7c8794'];
+const AV0={s:1,h:3,hc:1,e:0,g:0,b:0,t:0,bg:0};
+const GEARS=[[2,'Wristbands'],[3,'Chest emblem'],[4,'Headband'],[5,'Jacket'],[6,'Headphones'],[7,'Belt and gold sneakers'],[8,'Hero cape'],[9,'Golden aura'],[10,'Crown']];
+const MOODS=['Feeling down','Needs a push','Doing okay','Feeling good','On fire!'];
+function shade(h,f){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,k=x=>Math.max(0,Math.min(255,Math.round(f<0?x*(1+f):x+(255-x)*f)));return'#'+[k(r),k(g),k(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function hairParts(h,H){const D=shade(H,-.35),L=shade(H,.5),ol=shade(H,-.55),o=`stroke="${ol}" stroke-width="1.3" stroke-linejoin="round"`,hl=d=>`<path d="${d}" fill="none" stroke="${L}" stroke-width="3.4" stroke-linecap="round" opacity=".55"/>`,
+ sh=d=>`<path d="${d}" fill="${D}" opacity=".35"/>`,
+ cap=`<path d="M57 92 Q48 40 100 35 Q152 40 143 92 Q138 66 122 57 Q100 67 78 57 Q62 66 57 92Z" fill="${H}" ${o}/>`;
+ const st=(xs,w)=>xs.map((x,i)=>{const e=x+(x<100?-3:3),y=128+((i*17)%22);return`<path d="M${x} 66 Q${x+(x<100?-7:7)} 100 ${e} ${y}" fill="none" stroke="${ol}" stroke-width="${w+2.4}" stroke-linecap="round"/><path d="M${x} 66 Q${x+(x<100?-7:7)} 100 ${e} ${y}" fill="none" stroke="${H}" stroke-width="${w}" stroke-linecap="round"/><path d="M${x-1.5} 76 Q${x+(x<100?-8:6)} 100 ${e-1} ${y-14}" fill="none" stroke="${L}" stroke-width="2" stroke-linecap="round" opacity=".5"/>`}).join('');
+ switch(h){
+ case 1:return{b:'',f:`<path d="M60 88 Q55 47 100 44 Q145 47 140 88 Q133 67 100 64 Q67 67 60 88Z" fill="${H}" ${o}/>${hl('M78 56 Q96 49 118 52')}`};
+ case 2:return{b:'',f:cap+sh('M57 92 Q56 70 70 60 Q62 76 66 96Z')+hl('M74 54 Q94 44 116 48')};
+ case 3:return{b:'',f:`<path d="M57 92 Q47 46 82 34 Q86 16 118 20 Q152 26 146 70 Q146 80 143 92 Q137 68 120 60 Q98 54 80 63 Q64 70 57 92Z" fill="${H}" ${o}/><path d="M64 52 Q54 30 70 20 Q68 34 84 36Z" fill="${H}" ${o}/>${sh('M143 92 Q146 70 140 54 Q134 70 130 90Z')}${hl('M72 46 Q92 24 124 30')}${hl('M96 44 Q112 38 128 44')}`};
+ case 4:return{b:`<path d="M50 90 Q44 38 100 34 Q156 38 150 90 L156 154 Q150 170 132 160 L134 118 L66 118 L68 160 Q50 170 44 154Z" fill="${H}" ${o}/>${sh('M44 154 L50 90 Q56 120 60 158Z')}`,f:`<path d="M57 92 Q50 42 100 38 Q150 42 143 92 Q132 62 100 60 Q68 62 57 92Z" fill="${H}" ${o}/>${hl('M72 52 Q92 43 114 45')}`};
+ case 5:return{b:`<g fill="${H}" ${o}><circle cx="62" cy="62" r="15"/><circle cx="78" cy="42" r="17"/><circle cx="102" cy="36" r="18"/><circle cx="125" cy="42" r="17"/><circle cx="140" cy="62" r="15"/><circle cx="148" cy="86" r="11"/><circle cx="54" cy="86" r="11"/></g>`,f:`<path d="M60 90 Q54 50 100 46 Q146 50 140 90 Q132 70 100 68 Q68 70 60 90Z" fill="${H}" ${o}/><g fill="${L}" opacity=".35"><circle cx="86" cy="36" r="5"/><circle cx="116" cy="34" r="4"/><circle cx="70" cy="52" r="4"/></g>`};
+ case 6:return{b:`<circle cx="100" cy="26" r="17" fill="${H}" ${o}/><path d="M88 22 Q100 14 112 22" fill="none" stroke="${L}" stroke-width="3" stroke-linecap="round" opacity=".5"/>`,f:cap+hl('M76 54 Q94 45 114 49')};
+ case 7:return{b:`<path d="M134 62 Q166 66 166 108 Q166 140 150 152 Q158 120 146 96 Q138 84 130 78Z" fill="${H}" ${o}/>${sh('M150 152 Q166 140 166 108 Q158 128 150 152Z')}`,f:cap+hl('M76 54 Q94 45 114 49')};
+ case 8:return{b:'',f:`<path d="M57 92 L53 52 L70 64 L70 34 L86 54 L100 24 L114 54 L130 34 L130 64 L147 52 L143 92 Q134 68 100 66 Q66 68 57 92Z" fill="${H}" ${o}/>${hl('M72 60 L72 44')}${hl('M100 56 L100 36')}${hl('M128 60 L128 44')}`};
+ case 9:return{b:`<circle cx="100" cy="68" r="58" fill="${H}" ${o}/><g fill="${L}" opacity=".3"><circle cx="70" cy="36" r="6"/><circle cx="108" cy="22" r="5"/><circle cx="140" cy="48" r="5"/></g>`,f:`<path d="M60 90 Q54 52 100 48 Q146 52 140 90 Q132 70 100 68 Q68 70 60 90Z" fill="${H}" ${o}/>`};
+ case 10:return{b:st([54,64,74,126,136,146],11),f:cap+st([60,140],9)+hl('M76 54 Q94 45 114 49')};
+ default:return{b:'',f:''}}}
+function avBuild(c,o){c={...AV0,...c};o=o||{};const id='av'+(++AVID),mood=Math.max(0,Math.min(4,o.md!=null?o.md:(c.md!=null?c.md:2))),lv=o.lv||c.lv||1,full=!!o.full;
+ const sk=SKIN[c.s]||SKIN[1],H=HAIRC[c.hc]||HAIRC[1],T=OUTC[c.t]||OUTC[0],BG=BGC[c.bg]||BGC[0],E=EYEC[c.e]||EYEC[0],sd=shade(sk,-.14),sl=shade(sk,.2),ln=shade(sk,-.55),Hd=shade(H,-.45),Td=shade(T,-.3),Tl=shade(T,.25),hp=hairParts(c.h,H),
+ PANTS='#4b5568',PD='#363e4e',GOLD='#ffc83d',SHOE=lv>=7?'#ffd75a':'#f4f6fa',jacket=lv>=5,JK=shade(T,-.45),JD=shade(T,-.6);
+ const defs=`<defs><radialGradient id="${id}s" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="${sl}"/><stop offset="1" stop-color="${sd}"/></radialGradient><linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${Tl}"/><stop offset="1" stop-color="${Td}"/></linearGradient><linearGradient id="${id}j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(JK,.15)}"/><stop offset="1" stop-color="${JD}"/></linearGradient><linearGradient id="${id}p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${PD}"/><stop offset=".45" stop-color="${PANTS}"/><stop offset="1" stop-color="${PD}"/></linearGradient><radialGradient id="${id}i" cx="50%" cy="30%" r="70%"><stop offset="0" stop-color="${shade(E,.45)}"/><stop offset="1" stop-color="${shade(E,-.35)}"/></radialGradient><radialGradient id="${id}a" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${GOLD}" stop-opacity=".75"/><stop offset="1" stop-color="${GOLD}" stop-opacity="0"/></radialGradient><radialGradient id="${id}g" cx="50%" cy="25%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+ const eye=(cx,side)=>{const lt=[5,3.5,2,0,-1][mood],lb=[0,0,0,6,3.5][mood],cid=`${id}e${side>0?'r':'l'}`,ox=cx+side*13,ix=cx-side*13,yo=81+lt*1.7,yi=81+lt*.5;
+  return`<clipPath id="${cid}"><ellipse cx="${cx}" cy="95" rx="11.5" ry="13.5"/></clipPath><g clip-path="url(#${cid})"><rect x="${cx-13}" y="80" width="26" height="30" fill="#fff"/><circle cx="${cx+side*.6}" cy="97" r="9.2" fill="url(#${id}i)"/><circle cx="${cx+side*.6}" cy="97.4" r="4.7" fill="#111"/><circle cx="${cx-3.2}" cy="92.4" r="3.5" fill="#fff"/><circle cx="${cx+3.6}" cy="102" r="1.7" fill="#fff" opacity=".9"/>${mood==4?`<path d="M${cx+4} 90 l1.3 2.7 2.7 1.3 -2.7 1.3 -1.3 2.7 -1.3 -2.7 -2.7 -1.3 2.7 -1.3z" fill="#fff"/>`:''}<polygon points="${ox},79 ${ix},79 ${ix},${yi} ${ox},${yo}" fill="${sk}"/><path d="M${cx-13} 110 Q${cx} ${110-lb*2.2} ${cx+13} 110 L${cx+13} 114 L${cx-13} 114Z" fill="${sk}"/></g><path d="M${cx-11.6} 96 Q${cx-8} ${yo-.5} ${cx} ${yo-.4+(mood==0?1:0)} Q${cx+8} ${yo-.5} ${cx+11.6} 96" fill="none" stroke="${ln}" stroke-width="3" stroke-linecap="round"/><path d="M${cx+side*10.5} 93 l${side*4.2} -3.2" stroke="${ln}" stroke-width="2.3" stroke-linecap="round"/>`};
+ const brow=[['M67 80 Q80 77 92 71','M133 80 Q120 77 108 71'],['M67 77 Q80 76 92 77','M133 77 Q120 76 108 77'],['M67 77 Q80 71 92 74','M133 77 Q120 71 108 74'],['M67 74 Q80 66 92 71','M133 74 Q120 66 108 71'],['M67 72 Q80 62 92 69','M133 72 Q120 62 108 69']][mood];
+ const mouth=[`<path d="M88 129 Q100 119 112 129" fill="none" stroke="${shade(sk,-.62)}" stroke-width="3.2" stroke-linecap="round"/>`,`<path d="M91 125 Q100 126.5 109 125" fill="none" stroke="${shade(sk,-.62)}" stroke-width="3.2" stroke-linecap="round"/>`,`<path d="M88 121 Q100 131 112 121" fill="none" stroke="${shade(sk,-.62)}" stroke-width="3.2" stroke-linecap="round"/>`,`<path d="M83 118 Q100 139 117 118 Q100 124 83 118Z" fill="#7a1f2b"/><path d="M86 119 Q100 125 114 119 L113 122 Q100 127.5 87 122Z" fill="#fff"/><ellipse cx="100" cy="132" rx="6" ry="3" fill="#e8667a"/>`,`<path d="M78 115 Q100 150 122 115 Q100 124 78 115Z" fill="#7a1f2b"/><path d="M82 116 Q100 125 118 116 L116 120 Q100 128 84 120Z" fill="#fff"/><ellipse cx="100" cy="134" rx="8" ry="4.2" fill="#e8667a"/>`][mood];
+ const bl=[.12,.16,.24,.34,.45][mood];
+ const beard=[ '',`<path d="M84 115 Q100 108 116 115 Q108 120 100 118.5 Q92 120 84 115Z" fill="${Hd}"/>`,`<path d="M60 98 Q62 140 100 150 Q138 140 140 98 Q134 120 118 128 Q108 136 100 136 Q92 136 82 128 Q66 120 60 98Z" fill="${Hd}"/><path d="M84 115 Q100 108 116 115 Q108 120 100 118.5 Q92 120 84 115Z" fill="${Hd}"/>`,`<path d="M91 136 Q100 154 109 136 Q100 141 91 136Z" fill="${Hd}"/><path d="M85 115 Q100 109 115 115 Q108 119 100 118 Q92 119 85 115Z" fill="${Hd}"/>`][c.b]||'';
+ const glass=['',`<g fill="#ffffff22" stroke="#222" stroke-width="2.2"><circle cx="80" cy="95" r="15"/><circle cx="120" cy="95" r="15"/><path d="M95 95 Q100 91 105 95" fill="none"/></g>`,`<g fill="#ffffff22" stroke="#222" stroke-width="2.2"><rect x="63" y="82" width="32" height="26" rx="7"/><rect x="105" y="82" width="32" height="26" rx="7"/><path d="M95 92 H105" fill="none"/></g>`,`<g fill="#15171c"><rect x="62" y="82" width="34" height="25" rx="9"/><rect x="104" y="82" width="34" height="25" rx="9"/><rect x="95" y="88" width="10" height="3.5"/></g><path d="M68 87 L78 87 M110 87 L120 87" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>`][c.g]||'';
+ const tilt=mood==0?`rotate(-3 100 146) translate(0 3)`:mood==4?`rotate(2 100 146) translate(0 -2)`:'';
+ const P=[[[68,160],[60,192],[62,216]],[[68,160],[59,190],[61,214]],[[68,160],[58,188],[64,212]],[[68,160],[47,190],[73,216]],[[68,158],[42,136],[40,106]]][full?mood:2];
+ const arm=side=>{const m=p=>[side<0?p[0]:200-p[0],p[1]],a=m(P[0]),b=m(P[1]),h=m(P[2]),lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],pt=p=>p.join(' '),sl=jacket?lerp(b,h,.88):lerp(a,b,.55),wr0=lerp(b,h,.66),wr1=lerp(b,h,.8);
+  const long=jacket?`M${pt(a)} L${pt(b)} L${pt(sl)}`:`M${pt(a)} L${pt(sl)}`;
+  return`<g><path d="M${pt(a)} L${pt(b)} L${pt(h)}" fill="none" stroke="${ln}" stroke-width="16.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M${pt(a)} L${pt(b)} L${pt(h)}" fill="none" stroke="${sk}" stroke-width="13.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${h[0]}" cy="${h[1]}" r="9" fill="${sk}" stroke="${ln}" stroke-width="1.5"/><path d="${long}" fill="none" stroke="${jacket?JD:Td}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="${long}" fill="none" stroke="${jacket?JK:T}" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>${lv>=2?`<path d="M${pt(wr0)} L${pt(wr1)}" stroke="#9a6b00" stroke-width="16" stroke-linecap="butt"/><path d="M${pt(wr0)} L${pt(wr1)}" stroke="${GOLD}" stroke-width="13.6" stroke-linecap="butt"/>`:''}</g>`};
+ const shoe=`<g><path d="M62 303 Q60 291 80 291 L97 291 Q104 300 104 310 Q104 318 94 318 L68 318 Q60 318 62 303Z" fill="${SHOE}" stroke="${shade(SHOE,-.5)}" stroke-width="1.5"/><path d="M60 315 Q60 322 70 322 L96 322 Q104 322 104 315 L104 312 L60 312Z" fill="${shade(SHOE,-.18)}" stroke="${shade(SHOE,-.5)}" stroke-width="1.3"/><path d="M70 300 Q82 296 96 304" fill="none" stroke="${T}" stroke-width="4" stroke-linecap="round"/><path d="M84 292 l4 6 M90 292 l4 6" stroke="${shade(SHOE,-.35)}" stroke-width="1.6" stroke-linecap="round"/></g>`;
+ const leg=`<path d="M86 224 L83 298" stroke="#2a303c" stroke-width="30" stroke-linecap="round"/><path d="M86 224 L83 298" stroke="url(#${id}p)" stroke-width="27" stroke-linecap="round"/><path d="M80 236 L78 290" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".12"/>`;
+ const star=(x,y,r)=>`<path d="M${x} ${y-r} L${x+r*.3} ${y-r*.3} L${x+r} ${y-r*.2} L${x+r*.45} ${y+r*.25} L${x+r*.6} ${y+r} L${x} ${y+r*.55} L${x-r*.6} ${y+r} L${x-r*.45} ${y+r*.25} L${x-r} ${y-r*.2} L${x-r*.3} ${y-r*.3}Z`;
+ const body=`${lv>=8?`<path d="M70 154 Q36 210 44 296 Q100 318 156 296 Q164 210 130 154Z" fill="${shade(T,-.2)}" stroke="${shade(T,-.55)}" stroke-width="1.5"/><path d="M80 160 Q60 220 66 292 Q100 304 134 292 Q140 220 120 160Z" fill="${shade(T,-.45)}" opacity=".5"/>`:''}
+ <ellipse cx="100" cy="321" rx="52" ry="8" fill="#000" opacity=".16"/>${leg}<g transform="translate(200 0) scale(-1 1)">${leg}</g>${shoe}<g transform="translate(200 0) scale(-1 1)">${shoe}</g>
+ <path d="M66 156 Q66 149 80 148 L120 148 Q134 149 134 156 L139 214 Q139 226 128 228 L72 228 Q61 226 61 214Z" fill="url(#${id}t)" stroke="${Td}" stroke-width="1.5"/><path d="M61 214 Q61 226 72 228 L84 228 Q70 200 76 152 L66 156Z" fill="#000" opacity=".1"/><path d="M88 148 Q100 161 112 148" fill="${sd}" stroke="${Td}" stroke-width="1.4"/>
+ ${lv>=3?`<path d="${star(100,188,8)}" fill="#fff" opacity=".95" stroke="${Td}" stroke-width=".8"/>`:''}
+ ${jacket?`<path d="M64 154 L89 150 L92 228 L66 228 Q59 190 64 154Z" fill="url(#${id}j)" stroke="${JD}" stroke-width="1.4"/><path d="M136 154 L111 150 L108 228 L134 228 Q141 190 136 154Z" fill="url(#${id}j)" stroke="${JD}" stroke-width="1.4"/><path d="M89 150 L83 162 L92 168Z M111 150 L117 162 L108 168Z" fill="${shade(JK,.2)}" stroke="${JD}" stroke-width="1"/><path d="M92 170 V228 M108 170 V228" stroke="${GOLD}" stroke-width="1.6" opacity=".9"/>`:''}
+ ${lv>=7?`<rect x="62" y="218" width="76" height="9" rx="3" fill="#2b2118" stroke="#000" stroke-width=".8"/><rect x="92" y="216.5" width="16" height="12" rx="3" fill="${GOLD}" stroke="#9a6b00" stroke-width="1.2"/>`:''}
+ <path d="M90 136 L110 136 L112 151 Q100 160 88 151Z" fill="${sd}"/>${arm(-1)}${arm(1)}`;
+ const ear=x=>`<ellipse cx="${x}" cy="99" rx="7.5" ry="10.5" fill="url(#${id}s)" stroke="${ln}" stroke-width="1.3"/><ellipse cx="${x+(x<100?1:-1)}" cy="100" rx="3.4" ry="6" fill="${sd}" opacity=".55"/>`;
+ const accessories=`${lv>=4?`<path d="M57 62 Q100 46 143 62 L143 71 Q100 55 57 71Z" fill="${T}" stroke="${Td}" stroke-width="1.5"/><path d="M60 64 Q100 50 140 64" fill="none" stroke="#fff" stroke-width="1.6" opacity=".45"/>`:''}${lv>=6?`<path d="M54 100 Q50 28 100 28 Q150 28 146 100" fill="none" stroke="#23262e" stroke-width="7" stroke-linecap="round"/><path d="M54 100 Q50 28 100 28 Q150 28 146 100" fill="none" stroke="#fff" stroke-width="1.6" opacity=".25" stroke-linecap="round"/><rect x="45" y="88" width="14" height="28" rx="7" fill="${T}" stroke="#23262e" stroke-width="2.5"/><rect x="141" y="88" width="14" height="28" rx="7" fill="${T}" stroke="#23262e" stroke-width="2.5"/>`:''}${lv>=10?`<g><path d="M70 40 L76 18 L88 32 L100 12 L112 32 L124 18 L130 40 Q100 46 70 40Z" fill="${GOLD}" stroke="#9a6b00" stroke-width="1.6" stroke-linejoin="round"/><circle cx="100" cy="24" r="3.2" fill="#ff375f"/><circle cx="80" cy="31" r="2.4" fill="#40c8e0"/><circle cx="120" cy="31" r="2.4" fill="#30d158"/></g>`:''}`;
+ const fx=`${mood==0?`<path d="M71 113 q-5 9 0 13 q5 -4 0 -13Z" fill="#7cc8ff" stroke="#3b82c4" stroke-width=".8"/>`:''}${mood==1?`<path d="M142 66 q-5 9 0 13 q5 -4 0 -13Z" fill="#9ad4ff" stroke="#3b82c4" stroke-width=".8"/>`:''}${full&&mood>=3?`<g fill="${GOLD}"><path d="M30 60 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/><path d="M168 78 l2.4 6 6 2.4 -6 2.4 -2.4 6 -2.4 -6 -6 -2.4 6 -2.4z"/>${mood==4?`<path d="M158 30 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M40 118 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/>`:''}</g>`:''}`;
+ const head=`<g transform="${tilt}">${hp.b}${ear(58)}${ear(142)}<path d="M58 88 Q58 46 100 44 Q142 46 142 88 Q142 118 121 132 Q100 143 79 132 Q58 118 58 88Z" fill="url(#${id}s)" stroke="${ln}" stroke-width="1.5"/><path d="M62 106 Q72 130 100 136 Q128 130 138 106 Q128 126 100 130 Q72 126 62 106Z" fill="${sd}" opacity=".3"/><ellipse cx="70" cy="113" rx="9.5" ry="5.8" fill="#ff5d7a" opacity="${bl}"/><ellipse cx="130" cy="113" rx="9.5" ry="5.8" fill="#ff5d7a" opacity="${bl}"/>${eye(80,-1)}${eye(120,1)}<path d="${brow[0]}" fill="none" stroke="${Hd}" stroke-width="4.4" stroke-linecap="round"/><path d="${brow[1]}" fill="none" stroke="${Hd}" stroke-width="4.4" stroke-linecap="round"/><path d="M97 108 Q100 112.5 103 108" fill="none" stroke="${shade(sk,-.4)}" stroke-width="2" stroke-linecap="round" opacity=".7"/>${beard}${mouth}${glass}${hp.f}${accessories}${fx}</g>`;
+ const aura=lv>=9?`<circle cx="100" cy="170" r="${full?118:70}" fill="url(#${id}a)"/>`:'';
+ if(full)return`<svg viewBox="0 0 200 340" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto">${defs}<rect width="200" height="340" rx="34" fill="${BG}"/><rect width="200" height="340" rx="34" fill="url(#${id}g)"/>${aura}${body}${head}</svg>`;
+ return`<svg viewBox="22 2 156 156" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;border-radius:50%;background:${BG}">${defs}${aura}${body}${head}</svg>`}
+
+function avSvg(c,n){return`<div style="width:${n}px;height:${n}px;flex:none">${avBuild(c,{})}</div>`}
 const avCfg=()=>S.set.av&&typeof S.set.av==='object'&&'s' in S.set.av?S.set.av:AV0;
+function moodLevel(){const hs=S.habits;if(!hs.length)return 2;
+ const rate=(a,b)=>{let t=0,d=0;for(let i=a;i<=b;i++){const dt=day(-i),k=key(dt);hs.forEach(h=>{if(h.type==='avoid'){if(k>=h.created){t++;if(done(h,k))d++}}else if(sched(h,dt)){t++;if(done(h,k))d++}})}return t?d/t:null};
+ const td=rate(0,0),pv=rate(1,6),bf=rate(7,13);let sc;
+ if(pv==null)sc=td>0?.45+.55*td:.55;else sc=td==null?pv:pv*.65+td*.35;
+ if(pv!=null&&bf!=null&&pv>bf+.1)sc+=.06;
+ const best=hs.reduce((m,h)=>Math.max(m,streak(h)[0]),0);if(best>=7)sc+=.05;if(best>=21)sc+=.05;
+ return sc<.2?0:sc<.42?1:sc<.68?2:sc<.88?3:4}
+const avMe=()=>({...avCfg(),lv:xpInfo().lv,md:moodLevel()});
 function avatarHtml(raw,n){let c=null;if(raw&&typeof raw==='object'&&'s' in raw)c=raw;else if(typeof raw==='string'&&raw){try{const j=JSON.parse(raw);if(j&&typeof j==='object')c=j}catch(e){return`<div class="av" style="width:${n}px;height:${n}px;font-size:${Math.round(n*.52)}px;background:#e5e5ea">${esc(raw)}</div>`}}
  return avSvg(c||AV0,n)}
-const AVCATS=[['s','Skin','c',SKIN],['h','Hair','n',10],['hc','Hair colour','c',HAIRC],['e','Eyes','n',4],['m','Mouth','n',4],['g','Glasses','n',4],['b','Beard','n',4],['t','Outfit','c',OUTC],['bg','Background','c',BGC]];
-function avatarEditor(cur,cb){let c={...AV0,...cur},cat=0;const rnd=n=>Math.floor(Math.random()*n);
- const o=ov('<h3 class="at">Customize avatar</h3><div id="avp" style="display:grid;place-items:center;margin:4px 0 10px"></div><div class="avtabs" id="avt"></div><div class="avopts" id="avo"></div><div class="tbt"><button class="btn g" data-r>🎲 Random</button><button class="btn" data-ok>Done</button></div><button class="btn g" data-x>Cancel</button>');
- const draw=()=>{o.querySelector('#avp').innerHTML=avSvg(c,112);
+const AVCATS=[['s','Skin','c',SKIN],['h','Hair','n',11],['hc','Hair colour','c',HAIRC],['e','Eyes','c',EYEC],['g','Glasses','n',4],['b','Beard','n',4],['t','Outfit','c',OUTC],['bg','Background','c',BGC]];
+function avatarEditor(cur,cb){let c={...AV0,...cur},cat=0;const rnd=n=>Math.floor(Math.random()*n),ex={lv:xpInfo().lv,md:moodLevel()};
+ const o=ov('<h3 class="at">Customize avatar</h3><div id="avp" style="width:124px;margin:2px auto 10px"></div><div class="avtabs" id="avt"></div><div class="avopts" id="avo"></div><div class="tbt"><button class="btn g" data-r>🎲 Random</button><button class="btn" data-ok>Done</button></div><button class="btn g" data-x>Cancel</button>');
+ const draw=()=>{o.querySelector('#avp').innerHTML=avBuild({...c,...ex},{full:true});
   o.querySelector('#avt').innerHTML=AVCATS.map((x,i)=>`<button class="${i===cat?'on':''}" data-t="${i}">${x[1]}</button>`).join('');
   const k=AVCATS[cat][0],type=AVCATS[cat][2],arr=AVCATS[cat][3];
-  o.querySelector('#avo').innerHTML=type==='c'?arr.map((col,i)=>`<button class="avc ${c[k]===i?'on':''}" data-i="${i}" style="background:${col}" aria-label="Colour ${i+1}"></button>`).join(''):Array.from({length:arr},(_,i)=>`<button class="avs ${c[k]===i?'on':''}" data-i="${i}">${avSvg({...c,[k]:i},54)}</button>`).join('');
+  o.querySelector('#avo').innerHTML=type==='c'?arr.map((col,i)=>`<button class="avc ${c[k]===i?'on':''}" data-i="${i}" style="background:${col}" aria-label="Colour ${i+1}"></button>`).join(''):Array.from({length:arr},(_,i)=>`<button class="avs ${c[k]===i?'on':''}" data-i="${i}">${avSvg({...c,...ex,[k]:i},54)}</button>`).join('');
   o.querySelectorAll('#avt [data-t]').forEach(b=>b.onclick=()=>{cat=+b.dataset.t;draw()});
   o.querySelectorAll('#avo [data-i]').forEach(b=>b.onclick=()=>{c[k]=+b.dataset.i;draw()})};draw();
- o.querySelector('[data-r]').onclick=()=>{c={s:rnd(6),h:rnd(10),hc:rnd(8),e:rnd(4),m:rnd(4),g:rnd(4)>1?0:rnd(4),b:rnd(5)>2?rnd(4):0,t:rnd(8),bg:rnd(8)};draw()};
+ o.querySelector('[data-r]').onclick=()=>{c={s:rnd(6),h:rnd(11),hc:rnd(8),e:rnd(6),g:rnd(4)>1?0:rnd(4),b:rnd(5)>2?rnd(4):0,t:rnd(8),bg:rnd(8)};draw()};
  o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-ok]').onclick=()=>{o.remove();cb(c)}}
 function editProfile(){let av={...avCfg()};
  const o=ov(`<h3 class="at">Edit profile</h3><div id="epv" style="display:grid;place-items:center;margin:6px 0 8px"></div><button class="btn g" data-av style="display:block;width:auto;margin:0 auto 4px;padding:10px 18px">Customize avatar</button><label>Username</label><input type="text" id="pun" maxlength="20" placeholder="Shown to friends" value="${esc(S.set.uname||'')}"><label>Quote</label><input type="text" id="pq" maxlength="80" placeholder="Something that keeps you going" value="${esc(S.set.quote||'')}"><div class="tbt"><button class="btn g" data-x>Cancel</button><button class="btn" data-ok>Save</button></div>`);
- const draw=()=>o.querySelector('#epv').innerHTML=avSvg(av,96);draw();
+ const draw=()=>o.querySelector('#epv').innerHTML=avSvg({...av,lv:xpInfo().lv,md:moodLevel()},96);draw();
  o.querySelector('[data-av]').onclick=()=>avatarEditor(av,c=>{av=c;draw()});
  o.querySelector('[data-x]').onclick=()=>o.remove();
  o.querySelector('[data-ok]').onclick=()=>{S.set.uname=o.querySelector('#pun').value.trim();S.set.quote=o.querySelector('#pq').value.trim();S.set.av=av;save();o.remove();render();pushProfile();toast('Profile saved')}}
-const PL=['code,name,avatar,quote','code,name,avatar','code,name'];let PLV=0;
-async function pushProfile(){if(!A)return;for(let lv=PLV;lv<3;lv++){const b={};if(S.set.uname)b.name=S.set.uname;if(lv<=1)b.avatar=JSON.stringify(avCfg());if(lv===0)b.quote=S.set.quote||'';if(!Object.keys(b).length)return;
-  const w=await fReq('/rest/v1/profiles?user_id=eq.'+A.uid,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(b)});if(w.ok){PLV=lv;return}}}
+const PL=['code,name,avatar,quote','code,name,avatar','code,name'];let PLV=0,LASTAV='';
+function pushAv(){if(!A||!LASTAV)return;if(JSON.stringify(avMe())!==LASTAV)pushProfile()}
+async function pushProfile(){if(!A)return;for(let lv=PLV;lv<3;lv++){const b={};if(S.set.uname)b.name=S.set.uname;if(lv<=1)b.avatar=JSON.stringify(avMe());if(lv===0)b.quote=S.set.quote||'';if(!Object.keys(b).length)return;
+  const w=await fReq('/rest/v1/profiles?user_id=eq.'+A.uid,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(b)});if(w.ok){PLV=lv;LASTAV=JSON.stringify(avMe());return}}}
 async function loadFriends(msg,quiet){if(!A){FD={err:'login'};return render()}if(!quiet||!FD){FD={busy:1};render()}
  let r;for(PLV=0;PLV<3;PLV++){r=await fReq('/rest/v1/profiles?select='+PL[PLV]+'&user_id=eq.'+A.uid);if(r.ok)break}
  if(!r.ok){FD={err:'setup',status:r.s};return render()}
- if(!r.j.length){for(let t=0;t<3;t++){const c=rcode(),b={user_id:A.uid,code:c,name:S.set.uname||('Friend '+c.slice(0,3))};if(PLV<=1)b.avatar=JSON.stringify(avCfg());if(PLV===0)b.quote=S.set.quote||'';
+ if(!r.j.length){for(let t=0;t<3;t++){const c=rcode(),b={user_id:A.uid,code:c,name:S.set.uname||('Friend '+c.slice(0,3))};if(PLV<=1)b.avatar=JSON.stringify(avMe());if(PLV===0)b.quote=S.set.quote||'';
   const w=await fReq('/rest/v1/profiles',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(b)});if(w.ok){r={ok:true,j:[b]};break}}}
  if(!r.ok||!r.j.length){FD={err:'setup',status:r.s};return render()}
- const me=r.j[0];if((S.set.uname&&me.name!==S.set.uname)||(PLV<=1&&me.avatar!==JSON.stringify(avCfg()))||(PLV===0&&(me.quote||'')!==(S.set.quote||'')))pushProfile();
+ const me=r.j[0];LASTAV=me.avatar||'';if((S.set.uname&&me.name!==S.set.uname)||(PLV<=1&&me.avatar!==JSON.stringify(avMe()))||(PLV===0&&(me.quote||'')!==(S.set.quote||'')))pushProfile();
  const fr=await fReq('/rest/v1/friends?select=a,b,status'),rows=fr.ok?fr.j:[],ids=[...new Set(rows.flatMap(x=>[x.a,x.b]).filter(x=>x!==A.uid))],ppl={};let sh=[];
  if(ids.length){const l='('+ids.join(',')+')',p=await fReq('/rest/v1/profiles?select=user_id,'+PL[PLV].replace('code,','')+'&user_id=in.'+l);if(p.ok)p.j.forEach(x=>ppl[x.user_id]=x);const s2=await fReq('/rest/v1/shared?select=*&user_id=in.'+l);if(s2.ok)sh=s2.j}
  FD={me,rows,ppl,sh,flash:msg||''};render()}
@@ -545,9 +612,10 @@ function friendsSection(){const d=FD,box=(t,m)=>`<div class="grp"><div class="fr
  ${out.length?`<div class="sec">Sent requests</div><div class="grp">${out.map(x=>`<div class="frow">${who(x.b)}<span><span class="hint" style="margin:0">Waiting</span> &nbsp; <a data-rq="${x.b}" style="color:#ff3b30">Cancel</a></span></div>`).join('')}</div>`:''}
  <div class="sec">Friends · ${acc.length} <a data-fr="1" style="text-transform:none;letter-spacing:0;font-size:13px;margin-left:8px">Refresh</a></div>${acc.length?acc.map(x=>{const id=x.a===me?x.b:x.a,hs=d.sh.filter(s=>s.user_id===id);return`<div class="grp" style="margin-bottom:12px"><div class="frow">${who(id)}<a data-rf="${id}" style="color:#ff3b30">Remove</a></div>${hs.length?hs.map(s=>`<div class="frow" style="min-height:46px"><span>${esc(s.emoji||'⭐')} ${esc(s.name)}</span><span class="hint" style="margin:0">${s.type==='avoid'?'🛡️ '+s.streak+' clean':'🔥 '+s.streak}${s.done_today?' · ✓ today':''}</span></div>`).join(''):'<div class="frow"><span class="hint" style="margin:0">No shared habits yet.</span></div>'}</div>`}).join(''):'<div class="empty" style="padding:26px 10px">No friends yet. Add one with their code.</div>'}
  <p class="hint" style="margin:14px 16px">Turn on "Share with friends" when you edit a habit to let friends see its streak.</p>`}
-function profileView(){const n=S.set.uname||(A?'Add your name':'Your name'),q=S.set.quote||'',xp=xpInfo(),best=S.habits.reduce((m,h)=>Math.max(m,streak(h)[0]),0),fr=FD&&FD.rows?FD.rows.filter(x=>x.status==='accepted').length:0;
+function profileView(){const n=S.set.uname||(A?'Add your name':'Your name'),q=S.set.quote||'',xp=xpInfo(),lv=xp.lv,md=moodLevel(),nx=GEARS.find(g=>g[0]>lv),best=S.habits.reduce((m,h)=>Math.max(m,streak(h)[0]),0),fr=FD&&FD.rows?FD.rows.filter(x=>x.status==='accepted').length:0,pct=Math.round((xp.xp-xp.cur)/(xp.nxt-xp.cur)*100);
  return`<div class="phd"><div class="pnm">${esc(n)}</div><button class="gb" data-gear="1" aria-label="Settings">${GEAR}</button></div>
- <div class="pro"><div class="pav">${avSvg(avCfg(),92)}</div><div class="pst"><div><b>${xp.lv}</b><span>Level</span></div><div><b>${fr}</b><span>Friends</span></div><div><b>${best}</b><span>Best streak</span></div></div></div>
+ ${updBanner()}<div class="hero"><div class="hav">${avBuild(avMe(),{full:true})}</div><div class="hinfo"><div class="lvb">Level ${lv} · ${LV[Math.min(lv-1,LV.length-1)]}</div><div class="mood">${MOODS[md]}</div><div class="mtip">${md<=1?'Complete a few habits to cheer them up.':md>=3?'Your habits are paying off!':'Keep going, you are close.'}</div><div class="bar" style="margin:12px 0 6px;height:8px"><i style="width:${pct}%"></i></div><div class="hint" style="margin:0">${xp.nxt-xp.xp} XP to level ${lv+1}</div><div class="nextg">${nx?'Next unlock · Level '+nx[0]+': '+nx[1]:'All gear unlocked'}</div><div class="gearl">${GEARS.map(g=>`<span class="${lv>=g[0]?'on':''}">${lv>=g[0]?'':'🔒 '}${g[1]}</span>`).join('')}</div></div></div>
+ <div class="pst" style="margin:2px 0 12px"><div><b>${lv}</b><span>Level</span></div><div><b>${fr}</b><span>Friends</span></div><div><b>${best}</b><span>Best streak</span></div></div>
  <div class="pq">${q?'“'+esc(q)+'”':'<span class="hint" style="margin:0">Add a quote so friends see what keeps you going.</span>'}</div>
  <div class="pbtn"><button class="btn g" data-pe="1">Edit profile</button>${A?'':'<button class="btn" data-gear="1">Log in</button>'}</div>
  ${A?friendsSection():'<div class="grp"><div class="frow" style="display:block"><div class="lb">Add friends</div><div class="hint">Log in from Settings (the gear) to add friends and back up your habits.</div></div></div>'}`}
@@ -574,6 +642,32 @@ async function frInner(g,q){
  if(q('data-no')){await fReq('/rest/v1/friends?a=eq.'+q('data-no')+'&b=eq.'+A.uid,{method:'DELETE'});return loadFriends(null,true)}
  if(q('data-rq')){await fReq('/rest/v1/friends?a=eq.'+A.uid+'&b=eq.'+q('data-rq'),{method:'DELETE'});return loadFriends('Request cancelled.',true)}
  if(q('data-rf')){const id=q('data-rf');return ask('Remove friend?','You will stop seeing each other’s streaks.','Remove',async()=>{await fReq('/rest/v1/friends?or=(and(a.eq.'+A.uid+',b.eq.'+id+'),and(a.eq.'+id+',b.eq.'+A.uid+'))',{method:'DELETE'});loadFriends(null,true)})}}
+let UPD=null;try{UPD=JSON.parse(localStorage.getItem('habits.upd'))}catch(e){}
+const plat=()=>window.Capacitor&&Capacitor.getPlatform?Capacitor.getPlatform():(/Electron/i.test(navigator.userAgent||'')?'windows':/Android/i.test(navigator.userAgent||'')&&window.Capacitor?'android':'web');
+const updAvail=()=>!!(APP_BUILD&&UPD&&UPD.n>APP_BUILD),updShow=()=>updAvail()&&UPD.dis!==UPD.n;
+function saveUpd(){try{localStorage.setItem('habits.upd',JSON.stringify(UPD))}catch(e){}}
+async function checkUpdate(manual){
+ if(!APP_BUILD||!APP_REPO){if(manual)toast('The web version updates itself when you reopen it.');return}
+ const was=updShow();
+ try{const r=await fetch('https://api.github.com/repos/'+APP_REPO+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}});
+  if(!r.ok)throw new Error(r.status);const j=await r.json(),n=parseInt((String(j.tag_name||'').match(/\d+/)||[0])[0]);
+  if(!n)throw new Error('no build number');
+  UPD={t:Date.now(),n,name:j.name||('Build '+n),notes:String(j.body||'').slice(0,300),page:j.html_url,assets:(j.assets||[]).map(a=>({name:a.name,url:a.browser_download_url,size:a.size})),dis:UPD&&UPD.n===n?UPD.dis:0};saveUpd();
+  if(manual)toast(updAvail()?'Update available: build '+n:'You are up to date.')}
+ catch(e){if(manual)toast('Could not check for updates. Are you online?')}
+ if(manual||updShow()!==was)render()}
+function updBanner(){if(!updShow())return'';const note=(UPD.notes||'').split('\n')[0].slice(0,110);
+ return`<div class="tip upd"><b>🎉 Update available</b><div class="hint" style="margin:2px 0 10px">Build ${UPD.n} is ready${note?' · '+esc(note):''}</div><div style="display:flex;gap:18px"><a data-up="dl">Download</a><a data-up="later" style="color:var(--mute)">Later</a></div></div>`}
+function updGroup(){const bld=APP_BUILD?'Build '+APP_BUILD:'Web version',st=!APP_BUILD?'The web version updates itself when you reopen it.':updAvail()?'Update available: build '+UPD.n:UPD?'You are up to date.':'Not checked yet.';
+ return`<div class="sec">App updates</div><div class="grp"><div class="frow"><div><div class="lb">${bld}</div><div class="hint">${st}</div></div><button class="btn g" data-up="chk" style="padding:10px 14px;font-size:15px">Check</button></div>${updAvail()?`<div class="frow" style="display:block"><div class="lb">${esc(UPD.name)}</div>${UPD.notes?`<div class="hint" style="white-space:pre-line">${esc(UPD.notes)}</div>`:''}<button class="btn" data-up="dl" style="margin-top:10px;width:100%">Download update</button><p style="margin:10px 0 0;text-align:center"><a data-up="page">Open release page</a></p></div>`:''}</div>`}
+function upClick(a){if(a==='page'){try{window.open(UPD.page||('https://github.com/'+APP_REPO+'/releases/latest'),'_blank')}catch(e){}return}if(a==='chk')return checkUpdate(true);if(a==='later'){UPD.dis=UPD.n;saveUpd();return render()}if(a==='dl')return downloadUpdate()}
+function downloadUpdate(){if(!UPD)return;const pl=plat(),as=(UPD.assets||[]).filter(x=>pl==='android'?/\.apk$/i.test(x.name):pl==='windows'?/\.exe$/i.test(x.name):pl==='ios'?/\.ipa$/i.test(x.name):false);
+ const go=u=>{try{window.open(u,'_blank')}catch(e){location.href=u}if(pl==='android')toast('Download started. Open the file to install.')};
+ if(!as.length)return go(UPD.page||('https://github.com/'+APP_REPO+'/releases/latest'));
+ if(as.length===1&&pl!=='ios')return go(as[0].url);
+ const mb=x=>(x.size/1048576).toFixed(1)+' MB',lab=x=>/setup/i.test(x.name)?'Installer (recommended)':/portable/i.test(x.name)?'Portable (no install)':x.name;
+ const o=ov(`<h3 class="at">Download update</h3>${pl==='ios'?'<p class="am">Download the IPA, then install it with AltStore or Sideloadly using your Apple ID.</p>':''}${as.map((x,i)=>`<button class="so" data-i="${i}">${esc(lab(x))}<span class="hint" style="margin:0">${mb(x)}</span></button>`).join('')}<button class="btn g" data-x>Cancel</button>`);
+ o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelectorAll('.so').forEach(b=>b.onclick=()=>{o.remove();go(as[+b.dataset.i].url)})}
 function tap(id,k){POP=id;buzz();const h=S.habits.find(x=>x.id===id),g=h.goal||1;if(h.type==='avoid'){const a=S.slip[k]||(S.slip[k]=[]),i=a.indexOf(id);i<0?a.push(id):a.splice(i,1);if(!a.length)delete S.slip[k];save();return render()}if(h.type==='timed'&&!done(h,k))return timerSheet(h,k);if(g<2)return toggle(id,k);const c=S.cnt[k]||(S.cnt[k]={});let n=(c[id]||0)+1;if(n>g)n=0;n?c[id]=n:delete c[id];if(!Object.keys(c).length)delete S.cnt[k];const a=S.log[k]||(S.log[k]=[]),i=a.indexOf(id);if(n>=g&&i<0)a.push(id);if(n<g&&i>=0)a.splice(i,1);if(!a.length)delete S.log[k];save();render()}
 function wk(){const t=[0,0,0,0,0,0,0],d=[0,0,0,0,0,0,0];S.habits.forEach(h=>{for(let i=0;i<90;i++){const x=day(-i);if(sched(h,x)){t[x.getDay()]++;if(done(h,key(x)))d[x.getDay()]++}}});
  return`<p class="sub" style="margin-top:18px">Best days (last 90 days)</p><div class="wk">${t.map((n,i)=>`<div><i style="height:${n?Math.round(d[i]/n*80):0}%"></i><span>${DN[i]}</span></div>`).join('')}</div>`}
@@ -624,7 +718,7 @@ function enhance(root){
 function render(){theme();
  const IC=['<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>','<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>','<path d="M5 20V11M12 20V4M19 20v-6"/>','<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'];
  const tabs=[['today','Today',IC[0]],['week','Week',IC[1]],['wo','Workout','<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'],['stats','Stats',IC[2]],['set','Profile','<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4.5-6 8-6s7 2 8 6"/>']];
- $('#nav').innerHTML=tabs.map(([k,l,ic])=>`<button class="${tab===k?'on':''}" data-t="${k}"><svg viewBox="0 0 24 24">${ic}</svg>${l}</button>`).join('');
+ $('#nav').innerHTML=tabs.map(([k,l,ic])=>`<button class="${tab===k?'on':''}" data-t="${k}"><svg viewBox="0 0 24 24">${ic}</svg>${l}${k==='set'&&updShow()?'<i class="ndot"></i>':''}</button>`).join('');
  $('#nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;edit=null;off=0;wview=null;SV=false;render();if(t==='set'&&A)loadFriends(null,true)}};
  const v=$('#v');
  const keep=LT===tab&&!edit,top=v.scrollTop;
@@ -637,10 +731,10 @@ function today(){const t=new Date(),k=key(t),hs=S.habits.filter(h=>sched(h,t)),d
  <div class="grow" data-e="${h.id}"><div class="nm">${esc(h.name)}</div><div class="st">${o&&skipped(h,k)?'Skipped today · <a data-u="'+h.id+'">Undo</a>':stTxt(h,s)+(o||done(h,k)?'':' · <a data-s="'+h.id+'">Skip</a>')}</div></div>
  ${o?'':`<button class="ck ${done(h,k)?'on':h.type==='avoid'?'slip':''}" data-c="${h.id}" aria-label="Mark done">${done(h,k)?CHK:h.type==='avoid'?'✕':h.type==='timed'?'▶':(h.goal||1)>1?((S.cnt[k]||{})[h.id]||0)+'/'+h.goal:''}</button>`}</div>`};
  const grp=a=>{let last,o='';[...a].sort((x,y)=>(x.cat||'').localeCompare(y.cat||'')).forEach(h=>{if((h.cat||'')!==last){last=h.cat||'';if(last)o+=`<p class="sub cat">${esc(last)}</p>`}o+=row(h)});return o};
- return`<h1>${t.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h1>
+ return`<div class="thd"><h1>${t.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h1><div class="tav" data-go="set">${avSvg(avMe(),54)}</div></div>
  <p class="sub">${hs.length?(dn===hs.length?'All done today 🎉':dn+' of '+hs.length+' done'):'Nothing scheduled today'}</p>
  <div class="bar"><i id="pb" data-p="${hs.length?Math.round(dn/hs.length*100):0}" style="width:${PW}%"></i></div>${hs.length&&dn<hs.length?'<p class="sub" style="margin:-12px 4px 14px"><a data-rest="1">Take a rest day</a></p>':''}
- <div class="cols"><div class="c1">${S.habits.length?grp(hs)+(rest.length?`<p class="sub" style="margin-top:18px">Not today</p>`+rest.map(h=>row(h,1)).join(''):''):'<div class="empty">No habits yet.<br>Tap + to add your first one.</div>'}</div><div class="c2">${S.act?'<div class="tip" data-go="wo" style="cursor:pointer;color:var(--ink)">🏋️ Workout in progress · tap to continue</div>':''}${S.set.tip?`<div class="tip">💡 ${esc(Q[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%Q.length])}</div>`:''}<div class="dk">${lvl()}</div><p class="sub cat">Note for today</p><textarea id="nt" placeholder="How did today go?">${esc(S.notes[k]||'')}</textarea></div></div>
+ ${updBanner()}<div class="cols"><div class="c1">${S.habits.length?grp(hs)+(rest.length?`<p class="sub" style="margin-top:18px">Not today</p>`+rest.map(h=>row(h,1)).join(''):''):'<div class="empty">No habits yet.<br>Tap + to add your first one.</div>'}</div><div class="c2">${S.act?'<div class="tip" data-go="wo" style="cursor:pointer;color:var(--ink)">🏋️ Workout in progress · tap to continue</div>':''}${S.set.tip?`<div class="tip">💡 ${esc(Q[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%Q.length])}</div>`:''}<div class="dk">${lvl()}</div><p class="sub cat">Note for today</p><textarea id="nt" placeholder="How did today go?">${esc(S.notes[k]||'')}</textarea></div></div>
  <button class="fab" data-new="1" aria-label="Add habit"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`}
 function week(){const ws=+S.set.ws,t=new Date();t.setHours(12);
  const st=day(-((t.getDay()-ws+7)%7)+off*7),ds=[...Array(7)].map((_,i)=>{const d=new Date(st);d.setDate(st.getDate()+i);return d});
@@ -678,6 +772,7 @@ function settings(){if(!SV)return profileView();const s=S.set,opt=(id,v,list)=>`
  </div>
  <div class="sec">Security</div><div class="grp"><div class="frow"><div><div class="lb">App lock</div><div class="hint">${LK()?'On. Asks for your PIN to open the app.':'Ask for a PIN or fingerprint to open the app.'}</div></div><button class="btn g" id="lkb" style="padding:10px 14px;font-size:15px">${LK()?'Manage':'Set up'}</button></div></div>
  <div class="sec">Workouts</div><div class="grp"><div class="frow"><span class="lb">Weight unit</span>${opt('un',s.unit,[['kg','Kilograms'],['lb','Pounds']])}</div><div class="frow"><span class="lb">Rest timer</span>${opt('rst',+s.rest,[[0,'Off'],[30,'30 sec'],[60,'60 sec'],[90,'90 sec'],[120,'2 min'],[180,'3 min']])}</div></div>
+ ${updGroup()}
  ${inst()}
  <div class="sec">Data</div><div class="grp">
   ${PV()}<button class="link" id="obr">Replay intro</button>
@@ -714,13 +809,14 @@ function bindForm(){const h=edit;
  if($('#dl'))$('#dl').onclick=()=>{ask('Delete habit?','This habit and all its history will be removed.','Delete',()=>{S.habits=S.habits.filter(x=>x.id!==h.id);for(const k in S.log){S.log[k]=S.log[k].filter(i=>i!==h.id);if(!S.log[k].length)delete S.log[k]}save();edit=null;render()})}}
 function bind(){const v=$('#v');v.oninput=woInput;v.onkeydown=e=>{if(tab==='set'&&!SV&&e.key==='Enter'&&e.target.id==='fcode')frClick(null,a=>a==='data-fa'?'1':null)};v.onpointerdown=dragStart;v.onpointermove=dragMove;v.onpointerup=v.onpointercancel=dragEnd;
  v.onclick=e=>{const t=e.target,g=a=>t.closest('['+a+']'),q=a=>g(a)&&g(a).getAttribute(a);
+  if(q('data-up'))return upClick(q('data-up'));
   if(tab==='wo')return woClick(g,q);
   if(tab==='set'&&!SV)return frClick(g,q);
   if(q('data-sb')){SV=false;render();if(A)loadFriends(null,true);return}
   if(q('data-s'))skip(q('data-s'),1);
   else if(q('data-u'))skip(q('data-u'),0);
   else if(q('data-rest'))restDay();
-  else if(q('data-go')){tab=q('data-go');render()}
+  else if(q('data-go')){tab=q('data-go');SV=false;render();if(tab==='set'&&A)loadFriends(null,true)}
   else if(q('data-c'))tap(q('data-c'),key(new Date()));
   else if(q('data-e')){const h=S.habits.find(x=>x.id===q('data-e'));edit={...h,days:[...h.days]};render()}
   else if(g('data-new')){edit={isNew:1,id:'h'+Date.now().toString(36),name:'',emoji:'💧',color:S.set.accent,days:[0,1,2,3,4,5,6],created:key(new Date()),cat:'',goal:1,rt:''};render()}
@@ -747,6 +843,7 @@ function bind(){const v=$('#v');v.oninput=woInput;v.onkeydown=e=>{if(tab==='set'
 render();
 matchMedia('(prefers-color-scheme:dark)').onchange=theme;
 setInterval(remind,30000);document.addEventListener('visibilitychange',remind);remind();if(A)sync();checkBadges();if(LK())lockNow();if(!S.set.onb)onboard();
+setTimeout(()=>{if(!UPD||Date.now()-(UPD.t||0)>216e5)checkUpdate(false)},4000);
 if('serviceWorker'in navigator&&!window.Capacitor)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
